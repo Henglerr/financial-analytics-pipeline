@@ -1,0 +1,285 @@
+{
+  "checks": [
+    {
+      "check_id": "RAW_ACCOUNT_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "account_code",
+        "account_name",
+        "account_category",
+        "normal_balance",
+        "display_order"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_ACCOUNT_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_ACCOUNT_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_BUDGET_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "month",
+        "entity_id",
+        "pnl_category",
+        "budget_reporting"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_BUDGET_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_BUDGET_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_COST_CENTER_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "cost_center_id",
+        "cost_center_name"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_COST_CENTER_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_COST_CENTER_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_ENTITY_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "entity_id",
+        "entity_name",
+        "functional_currency"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_ENTITY_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_ENTITY_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_FX_RATE_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "rate_date",
+        "currency_code",
+        "rate_to_usd"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_FX_RATE_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_FX_RATE_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_GL_LINE_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "line_id",
+        "journal_id",
+        "event_id",
+        "event_type",
+        "posting_date",
+        "entity_id",
+        "account_code",
+        "product_id",
+        "cost_center_id",
+        "currency_code",
+        "debit_txn",
+        "credit_txn"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_GL_LINE_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_GL_LINE_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_PRODUCT_HEADER",
+      "expectation": "exact contracted column order",
+      "observed": [
+        "product_id",
+        "product_name"
+      ],
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_PRODUCT_NOT_NULL",
+      "expectation": "0 required-field blanks",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_PRODUCT_KEY_UNIQUE",
+      "expectation": "0 duplicate primary keys",
+      "observed": 0,
+      "stage": "structural",
+      "status": "pass"
+    },
+    {
+      "check_id": "RAW_FOREIGN_KEYS",
+      "expectation": "0 unresolved dimension references",
+      "observed": 0,
+      "stage": "reference_fx",
+      "status": "pass"
+    },
+    {
+      "check_id": "FX_KEY_UNIQUE",
+      "expectation": "0 duplicate FX keys",
+      "observed": 0,
+      "stage": "reference_fx",
+      "status": "pass"
+    },
+    {
+      "check_id": "FX_POSITIVE",
+      "expectation": "0 nonpositive rates",
+      "observed": 0,
+      "stage": "reference_fx",
+      "status": "pass"
+    },
+    {
+      "check_id": "FX_COVERAGE",
+      "expectation": "0 uncovered posting-date/currency pairs",
+      "observed": 0,
+      "stage": "reference_fx",
+      "status": "pass"
+    },
+    {
+      "check_id": "FUNCTIONAL_CURRENCY_MATCH",
+      "expectation": "0 non-functional-currency journal lines",
+      "observed": 0,
+      "stage": "reference_fx",
+      "status": "pass"
+    },
+    {
+      "check_id": "DEBIT_XOR_CREDIT",
+      "expectation": "0 invalid debit/credit pairs",
+      "observed": 0,
+      "stage": "journal",
+      "status": "pass"
+    },
+    {
+      "check_id": "JOURNAL_ONE_CONTEXT",
+      "expectation": "0 journals with mixed context or fewer than two lines",
+      "observed": 0,
+      "stage": "journal",
+      "status": "pass"
+    },
+    {
+      "check_id": "JOURNAL_BALANCED",
+      "expectation": "0 unbalanced translated journals",
+      "observed": 0,
+      "stage": "journal",
+      "status": "pass"
+    },
+    {
+      "check_id": "INVENTORY_NONNEGATIVE",
+      "expectation": "0 negative running inventory balances",
+      "observed": 0,
+      "stage": "journal_domain",
+      "status": "pass"
+    },
+    {
+      "check_id": "MONTHLY_PNL_CROSSFOOT",
+      "expectation": "0 cross-foot or zero-denominator errors",
+      "observed": 0,
+      "stage": "semantic",
+      "status": "pass"
+    },
+    {
+      "check_id": "MONTHLY_ACTUAL_RECONCILIATION",
+      "expectation": "0 source-to-monthly reconciliation errors",
+      "observed": 0,
+      "stage": "semantic",
+      "status": "pass"
+    },
+    {
+      "check_id": "BUDGET_VARIANCE_KEY_UNIQUE",
+      "expectation": "0 duplicate budget-variance grains",
+      "observed": 0,
+      "stage": "semantic",
+      "status": "pass"
+    },
+    {
+      "check_id": "EXEC_SUMMARY_NONEMPTY",
+      "expectation": "24 fixed-horizon monthly rows",
+      "observed": 0,
+      "stage": "semantic",
+      "status": "pass"
+    }
+  ],
+  "marker": "SYNTHETIC DATA",
+  "scenario": "clean",
+  "seed": 20260719,
+  "status": "pass",
+  "synthetic_data": true
+}

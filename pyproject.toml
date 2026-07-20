@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synthetic-finance-analytics-pipeline"
+version = "0.1.0"
+description = "Deterministic synthetic financial analytics pipeline"
+requires-python = ">=3.9,<3.13"
+license = {text = "MIT"}
+dependencies = ["duckdb==1.4.3"]
+
+[project.scripts]
+finance-pipeline = "finance_pipeline.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+exclude = [".git", ".venv", "artifacts", "build"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "SIM"]
+ignore = ["E501"]

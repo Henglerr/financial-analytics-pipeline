@@ -1,0 +1,54 @@
+{
+  "horizon_end": "2025-12-31",
+  "horizon_start": "2024-01-01",
+  "latest_kpis": {
+    "budget_operating_profit": "17372.52",
+    "gross_margin": "48.76",
+    "operating_margin": "31.37",
+    "operating_profit": "27429.61",
+    "operating_profit_variance": "10057.09",
+    "operating_profit_variance_label": "favorable",
+    "revenue": "87436.29"
+  },
+  "latest_month": "2025-12-01",
+  "marker": "SYNTHETIC DATA",
+  "quality": {
+    "checks_failed": 0,
+    "checks_passed": 34,
+    "status": "pass"
+  },
+  "raw_files": {
+    "account.csv": {
+      "rows": 10,
+      "sha256": "8380b9b617a076d0127cbb210e225d9ee0b406ef22d47c49b84705c3c1826e38"
+    },
+    "budget.csv": {
+      "rows": 144,
+      "sha256": "c2930cbd54950d7e2c8817881aae95b359f5e7895b72c65f124fe52675222075"
+    },
+    "cost_center.csv": {
+      "rows": 3,
+      "sha256": "2075ec5ced0cc873cf8bcc5815ecdf05be1f843fcfdb7b7ba107891d29207466"
+    },
+    "entity.csv": {
+      "rows": 2,
+      "sha256": "8a8ea453010b210e0908a0a0b18c62ca41806d1eb3e995a356d50afbdf84652f"
+    },
+    "fx_rate.csv": {
+      "rows": 1462,
+      "sha256": "1d9511fe033ae6af61867915a4cd2218f5020536749369ab843b2b7e64d63cb0"
+    },
+    "gl_line.csv": {
+      "rows": 5284,
+      "sha256": "e6cbb2f42cf47271fe6ca56e6876095e0f3e5f7e6236aec5a188ae232f2c1649"
+    },
+    "product.csv": {
+      "rows": 3,
+      "sha256": "913c693e34073c6a3b252d472da53b9922974c55fb2dfc1784987be347624887"
+    }
+  },
+  "reporting_currency": "USD",
+  "scenario": "clean",
+  "seed": 20260719,
+  "synthetic_data": true
+}

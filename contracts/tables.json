@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "tables": {
+    "raw.entity": {
+      "file": "entity.csv",
+      "grain": ["entity_id"],
+      "primary_key": ["entity_id"],
+      "columns": [
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "entity_name", "type": "VARCHAR", "nullable": false},
+        {"name": "functional_currency", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "entity_pk_unique", "kind": "unique", "columns": ["entity_id"]},
+        {"id": "entity_required_values", "kind": "not_empty", "columns": ["entity_id", "entity_name", "functional_currency"]}
+      ]
+    },
+    "raw.account": {
+      "file": "account.csv",
+      "grain": ["account_code"],
+      "primary_key": ["account_code"],
+      "columns": [
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "account_name", "type": "VARCHAR", "nullable": false},
+        {"name": "account_category", "type": "VARCHAR", "nullable": false},
+        {"name": "normal_balance", "type": "VARCHAR", "nullable": false},
+        {"name": "display_order", "type": "INTEGER", "nullable": false}
+      ],
+      "checks": [
+        {"id": "account_pk_unique", "kind": "unique", "columns": ["account_code"]},
+        {"id": "account_category_valid", "kind": "accepted_values", "column": "account_category", "values": ["balance_sheet", "revenue", "cogs", "opex"]},
+        {"id": "account_normal_balance_valid", "kind": "accepted_values", "column": "normal_balance", "values": ["debit", "credit"]},
+        {"id": "account_display_order_nonnegative", "kind": "expression", "expression": "display_order >= 0"}
+      ]
+    },
+    "raw.product": {
+      "file": "product.csv",
+      "grain": ["product_id"],
+      "primary_key": ["product_id"],
+      "columns": [
+        {"name": "product_id", "type": "VARCHAR", "nullable": false},
+        {"name": "product_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "product_pk_unique", "kind": "unique", "columns": ["product_id"]},
+        {"id": "product_required_values", "kind": "not_empty", "columns": ["product_id", "product_name"]}
+      ]
+    },
+    "raw.cost_center": {
+      "file": "cost_center.csv",
+      "grain": ["cost_center_id"],
+      "primary_key": ["cost_center_id"],
+      "columns": [
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": false},
+        {"name": "cost_center_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "cost_center_pk_unique", "kind": "unique", "columns": ["cost_center_id"]},
+        {"id": "cost_center_required_values", "kind": "not_empty", "columns": ["cost_center_id", "cost_center_name"]}
+      ]
+    },
+    "raw.fx_rate": {
+      "file": "fx_rate.csv",
+      "grain": ["rate_date", "currency_code"],
+      "primary_key": ["rate_date", "currency_code"],
+      "columns": [
+        {"name": "rate_date", "type": "DATE", "nullable": false},
+        {"name": "currency_code", "type": "VARCHAR", "nullable": false},
+        {"name": "rate_to_usd", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "fx_rate_pk_unique", "kind": "unique", "columns": ["rate_date", "currency_code"]},
+        {"id": "fx_rate_positive", "kind": "expression", "expression": "rate_to_usd > 0"}
+      ]
+    },
+    "raw.gl_line": {
+      "file": "gl_line.csv",
+      "grain": ["line_id"],
+      "primary_key": ["line_id"],
+      "columns": [
+        {"name": "line_id", "type": "VARCHAR", "nullable": false},
+        {"name": "journal_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_type", "type": "VARCHAR", "nullable": false},
+        {"name": "posting_date", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "product_id", "type": "VARCHAR", "nullable": true},
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": true},
+        {"name": "currency_code", "type": "VARCHAR", "nullable": false},
+        {"name": "debit_txn", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "credit_txn", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "gl_line_pk_unique", "kind": "unique", "columns": ["line_id"]},
+        {"id": "gl_line_debit_credit_xor", "kind": "expression", "expression": "(debit_txn > 0 AND credit_txn = 0) OR (credit_txn > 0 AND debit_txn = 0)"},
+        {"id": "gl_line_journal_single_entity_date_currency", "kind": "group_single_value", "group_by": ["journal_id"], "columns": ["entity_id", "posting_date", "currency_code"]},
+        {"id": "gl_line_journal_balanced", "kind": "group_expression", "group_by": ["journal_id"], "expression": "SUM(debit_txn) = SUM(credit_txn)"},
+        {"id": "gl_line_entity_fk", "kind": "foreign_key", "columns": ["entity_id"], "references": "raw.entity(entity_id)"},
+        {"id": "gl_line_account_fk", "kind": "foreign_key", "columns": ["account_code"], "references": "raw.account(account_code)"},
+        {"id": "gl_line_product_fk", "kind": "foreign_key_if_present", "columns": ["product_id"], "references": "raw.product(product_id)"},
+        {"id": "gl_line_cost_center_fk", "kind": "foreign_key_if_present", "columns": ["cost_center_id"], "references": "raw.cost_center(cost_center_id)"},
+        {"id": "gl_line_functional_currency", "kind": "relation_expression", "expression": "gl_line.currency_code = entity.functional_currency"},
+        {"id": "gl_line_fx_exactly_one", "kind": "join_cardinality", "references": "raw.fx_rate(rate_date,currency_code)", "expected_matches": 1}
+      ]
+    },
+    "raw.budget": {
+      "file": "budget.csv",
+      "grain": ["month", "entity_id", "pnl_category"],
+      "primary_key": ["month", "entity_id", "pnl_category"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "pnl_category", "type": "VARCHAR", "nullable": false},
+        {"name": "budget_reporting", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "budget_pk_unique", "kind": "unique", "columns": ["month", "entity_id", "pnl_category"]},
+        {"id": "budget_month_first_day", "kind": "expression", "expression": "month = DATE_TRUNC('month', month)"},
+        {"id": "budget_category_valid", "kind": "accepted_values", "column": "pnl_category", "values": ["revenue", "cogs", "opex"]},
+        {"id": "budget_nonnegative", "kind": "expression", "expression": "budget_reporting >= 0"},
+        {"id": "budget_entity_fk", "kind": "foreign_key", "columns": ["entity_id"], "references": "raw.entity(entity_id)"}
+      ]
+    },
+    "stg.entity": {
+      "file": null,
+      "grain": ["entity_id"],
+      "primary_key": ["entity_id"],
+      "columns": [
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "entity_name", "type": "VARCHAR", "nullable": false},
+        {"name": "functional_currency", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_entity_pk_unique", "kind": "unique", "columns": ["entity_id"]},
+        {"id": "stg_entity_reconciles", "kind": "row_reconciliation", "source": "raw.entity"}
+      ]
+    },
+    "stg.account": {
+      "file": null,
+      "grain": ["account_code"],
+      "primary_key": ["account_code"],
+      "columns": [
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "account_name", "type": "VARCHAR", "nullable": false},
+        {"name": "account_category", "type": "VARCHAR", "nullable": false},
+        {"name": "normal_balance", "type": "VARCHAR", "nullable": false},
+        {"name": "display_order", "type": "INTEGER", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_account_pk_unique", "kind": "unique", "columns": ["account_code"]},
+        {"id": "stg_account_reconciles", "kind": "row_reconciliation", "source": "raw.account"}
+      ]
+    },
+    "stg.product": {
+      "file": null,
+      "grain": ["product_id"],
+      "primary_key": ["product_id"],
+      "columns": [
+        {"name": "product_id", "type": "VARCHAR", "nullable": false},
+        {"name": "product_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_product_pk_unique", "kind": "unique", "columns": ["product_id"]},
+        {"id": "stg_product_reconciles", "kind": "row_reconciliation", "source": "raw.product"}
+      ]
+    },
+    "stg.cost_center": {
+      "file": null,
+      "grain": ["cost_center_id"],
+      "primary_key": ["cost_center_id"],
+      "columns": [
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": false},
+        {"name": "cost_center_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_cost_center_pk_unique", "kind": "unique", "columns": ["cost_center_id"]},
+        {"id": "stg_cost_center_reconciles", "kind": "row_reconciliation", "source": "raw.cost_center"}
+      ]
+    },
+    "stg.fx_rate": {
+      "file": null,
+      "grain": ["rate_date", "currency_code"],
+      "primary_key": ["rate_date", "currency_code"],
+      "columns": [
+        {"name": "rate_date", "type": "DATE", "nullable": false},
+        {"name": "currency_code", "type": "VARCHAR", "nullable": false},
+        {"name": "rate_to_usd", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_fx_rate_pk_unique", "kind": "unique", "columns": ["rate_date", "currency_code"]},
+        {"id": "stg_fx_rate_reconciles", "kind": "row_reconciliation", "source": "raw.fx_rate"}
+      ]
+    },
+    "stg.gl_line": {
+      "file": null,
+      "grain": ["line_id"],
+      "primary_key": ["line_id"],
+      "columns": [
+        {"name": "line_id", "type": "VARCHAR", "nullable": false},
+        {"name": "journal_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_type", "type": "VARCHAR", "nullable": false},
+        {"name": "posting_date", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "product_id", "type": "VARCHAR", "nullable": true},
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": true},
+        {"name": "currency_code", "type": "VARCHAR", "nullable": false},
+        {"name": "debit_txn", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "credit_txn", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_gl_line_pk_unique", "kind": "unique", "columns": ["line_id"]},
+        {"id": "stg_gl_line_reconciles", "kind": "row_reconciliation", "source": "raw.gl_line"}
+      ]
+    },
+    "stg.budget": {
+      "file": null,
+      "grain": ["month", "entity_id", "pnl_category"],
+      "primary_key": ["month", "entity_id", "pnl_category"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "pnl_category", "type": "VARCHAR", "nullable": false},
+        {"name": "budget_reporting", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "stg_budget_pk_unique", "kind": "unique", "columns": ["month", "entity_id", "pnl_category"]},
+        {"id": "stg_budget_reconciles", "kind": "row_reconciliation", "source": "raw.budget"}
+      ]
+    },
+    "core.dim_entity": {
+      "file": null,
+      "grain": ["entity_id"],
+      "primary_key": ["entity_id"],
+      "columns": [
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "entity_name", "type": "VARCHAR", "nullable": false},
+        {"name": "functional_currency", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [{"id": "dim_entity_pk_unique", "kind": "unique", "columns": ["entity_id"]}]
+    },
+    "core.dim_account": {
+      "file": null,
+      "grain": ["account_code"],
+      "primary_key": ["account_code"],
+      "columns": [
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "account_name", "type": "VARCHAR", "nullable": false},
+        {"name": "account_category", "type": "VARCHAR", "nullable": false},
+        {"name": "normal_balance", "type": "VARCHAR", "nullable": false},
+        {"name": "display_order", "type": "INTEGER", "nullable": false}
+      ],
+      "checks": [{"id": "dim_account_pk_unique", "kind": "unique", "columns": ["account_code"]}]
+    },
+    "core.dim_product": {
+      "file": null,
+      "grain": ["product_id"],
+      "primary_key": ["product_id"],
+      "columns": [
+        {"name": "product_id", "type": "VARCHAR", "nullable": false},
+        {"name": "product_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [{"id": "dim_product_pk_unique", "kind": "unique", "columns": ["product_id"]}]
+    },
+    "core.dim_cost_center": {
+      "file": null,
+      "grain": ["cost_center_id"],
+      "primary_key": ["cost_center_id"],
+      "columns": [
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": false},
+        {"name": "cost_center_name", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [{"id": "dim_cost_center_pk_unique", "kind": "unique", "columns": ["cost_center_id"]}]
+    },
+    "core.fct_journal_line": {
+      "file": null,
+      "grain": ["line_id"],
+      "primary_key": ["line_id"],
+      "columns": [
+        {"name": "line_id", "type": "VARCHAR", "nullable": false},
+        {"name": "journal_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_id", "type": "VARCHAR", "nullable": false},
+        {"name": "event_type", "type": "VARCHAR", "nullable": false},
+        {"name": "posting_date", "type": "DATE", "nullable": false},
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "account_category", "type": "VARCHAR", "nullable": false},
+        {"name": "normal_balance", "type": "VARCHAR", "nullable": false},
+        {"name": "display_order", "type": "INTEGER", "nullable": false},
+        {"name": "product_id", "type": "VARCHAR", "nullable": true},
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": true},
+        {"name": "currency_code", "type": "VARCHAR", "nullable": false},
+        {"name": "debit_txn", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "credit_txn", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "rate_to_usd", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "debit_reporting", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "credit_reporting", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "natural_amount", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "journal_line_pk_unique", "kind": "unique", "columns": ["line_id"]},
+        {"id": "journal_line_source_count_reconciles", "kind": "row_reconciliation", "source": "raw.gl_line"},
+        {"id": "journal_line_reporting_balanced", "kind": "group_expression", "group_by": ["journal_id"], "expression": "SUM(debit_reporting) = SUM(credit_reporting)"}
+      ]
+    },
+    "core.fct_monthly_actual": {
+      "file": null,
+      "grain": ["month", "entity_id", "account_code", "product_id", "cost_center_id"],
+      "primary_key": ["month", "entity_id", "account_code", "product_id", "cost_center_id"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "account_code", "type": "VARCHAR", "nullable": false},
+        {"name": "account_category", "type": "VARCHAR", "nullable": false},
+        {"name": "product_id", "type": "VARCHAR", "nullable": true},
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": true},
+        {"name": "actual_reporting", "type": "DECIMAL(38,8)", "nullable": false}
+      ],
+      "checks": [
+        {"id": "monthly_actual_grain_unique", "kind": "unique_nulls_equal", "columns": ["month", "entity_id", "account_code", "product_id", "cost_center_id"]},
+        {"id": "monthly_actual_pnl_only", "kind": "accepted_values", "column": "account_category", "values": ["revenue", "cogs", "opex"]},
+        {"id": "monthly_actual_amount_reconciles", "kind": "amount_reconciliation", "source": "core.fct_journal_line", "measure": "natural_amount"}
+      ]
+    },
+    "mart.monthly_pnl": {
+      "file": null,
+      "grain": ["month", "entity_id"],
+      "primary_key": ["month", "entity_id"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "revenue", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "cogs", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "gross_profit", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "gross_margin", "type": "DOUBLE", "nullable": true},
+        {"name": "opex", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_profit", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_margin", "type": "DOUBLE", "nullable": true}
+      ],
+      "checks": [
+        {"id": "monthly_pnl_grain_unique", "kind": "unique", "columns": ["month", "entity_id"]},
+        {"id": "monthly_pnl_formulas", "kind": "expression", "expression": "gross_profit = revenue - cogs AND operating_profit = revenue - cogs - opex"},
+        {"id": "monthly_pnl_reconciles", "kind": "amount_reconciliation", "source": "core.fct_monthly_actual"}
+      ]
+    },
+    "mart.budget_variance": {
+      "file": null,
+      "grain": ["month", "entity_id", "pnl_category"],
+      "primary_key": ["month", "entity_id", "pnl_category"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "pnl_category", "type": "VARCHAR", "nullable": false},
+        {"name": "actual_reporting", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "budget_reporting", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "raw_variance", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "favorable_variance", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "favorability", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "budget_variance_grain_unique", "kind": "unique", "columns": ["month", "entity_id", "pnl_category"]},
+        {"id": "budget_variance_formula", "kind": "expression", "expression": "raw_variance = actual_reporting - budget_reporting"},
+        {"id": "budget_favorable_variance_formula", "kind": "expression", "expression": "favorable_variance = CASE WHEN pnl_category = 'revenue' THEN raw_variance ELSE -raw_variance END"}
+      ]
+    },
+    "mart.revenue_mix": {
+      "file": null,
+      "grain": ["month", "entity_id", "product_id"],
+      "primary_key": ["month", "entity_id", "product_id"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "product_id", "type": "VARCHAR", "nullable": true},
+        {"name": "revenue", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "revenue_share", "type": "DOUBLE", "nullable": true}
+      ],
+      "checks": [
+        {"id": "revenue_mix_grain_unique", "kind": "unique_nulls_equal", "columns": ["month", "entity_id", "product_id"]},
+        {"id": "revenue_mix_reconciles", "kind": "amount_reconciliation", "source": "core.fct_monthly_actual", "category": "revenue"}
+      ]
+    },
+    "mart.opex_mix": {
+      "file": null,
+      "grain": ["month", "entity_id", "cost_center_id"],
+      "primary_key": ["month", "entity_id", "cost_center_id"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "entity_id", "type": "VARCHAR", "nullable": false},
+        {"name": "cost_center_id", "type": "VARCHAR", "nullable": true},
+        {"name": "opex", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "opex_share", "type": "DOUBLE", "nullable": true}
+      ],
+      "checks": [
+        {"id": "opex_mix_grain_unique", "kind": "unique_nulls_equal", "columns": ["month", "entity_id", "cost_center_id"]},
+        {"id": "opex_mix_reconciles", "kind": "amount_reconciliation", "source": "core.fct_monthly_actual", "category": "opex"}
+      ]
+    },
+    "mart.exec_summary": {
+      "file": null,
+      "grain": ["month"],
+      "primary_key": ["month"],
+      "columns": [
+        {"name": "month", "type": "DATE", "nullable": false},
+        {"name": "revenue", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "cogs", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "gross_profit", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "gross_margin", "type": "DOUBLE", "nullable": true},
+        {"name": "opex", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_profit", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_margin", "type": "DOUBLE", "nullable": true},
+        {"name": "budget_revenue", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "budget_cogs", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "budget_opex", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "budget_operating_profit", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_profit_variance", "type": "DECIMAL(38,8)", "nullable": false},
+        {"name": "operating_profit_variance_label", "type": "VARCHAR", "nullable": false}
+      ],
+      "checks": [
+        {"id": "exec_summary_grain_unique", "kind": "unique", "columns": ["month"]},
+        {"id": "exec_summary_actual_reconciles", "kind": "amount_reconciliation", "source": "mart.monthly_pnl"},
+        {"id": "exec_summary_budget_reconciles", "kind": "amount_reconciliation", "source": "stg.budget"},
+        {"id": "exec_summary_variance_formula", "kind": "expression", "expression": "operating_profit_variance = operating_profit - budget_operating_profit"}
+      ]
+    }
+  }
+}
