@@ -73,14 +73,14 @@ To generate a separate clean demonstration:
 .venv/bin/python -m finance_pipeline.cli demo --seed 20260719 --scenario clean --out build/demo
 ```
 
-The resulting release contains `dashboard.html`, `quality_report.json`, and `summary.json`. Outputs display `SYNTHETIC DATA`, the seed, and the reporting horizon.
+Open `build/demo/artifacts/dashboard.html` in your browser. The release also contains `build/demo/artifacts/quality_report.json` and `build/demo/artifacts/summary.json`. Outputs display `SYNTHETIC DATA`, the seed, and the reporting horizon.
 
 ## Negative scenarios
 
 The pipeline includes isolated negative scenarios to demonstrate that critical control failures stop delivery:
 
 ```bash
-.venv/bin/python -m finance_pipeline.cli demo --seed 20260719 --scenario <scenario> --out build/demo
+.venv/bin/python -m finance_pipeline.cli demo --seed 20260719 --scenario missing_fx --out build/demo-missing-fx
 ```
 
 The only accepted negative values are:
@@ -89,7 +89,9 @@ The only accepted negative values are:
 - `missing_fx` → `FX_COVERAGE`
 - `journal_imbalance` → `JOURNAL_BALANCED`
 
-Each scenario returns failure status and emits no release artifacts. This fail-closed behavior prevents a structurally invalid, incompletely translated, or unbalanced dataset from reaching the reporting layer.
+The example exits with status 2 and writes its report to `build/demo-missing-fx/quality_report.json` without delivering a release. Give each negative scenario its own output directory. The CLI replaces the output directory on both successful and failed runs, so reusing `build/demo` would replace your clean demonstration.
+
+This fail-closed behavior prevents a structurally invalid, incompletely translated, or unbalanced dataset from reaching the reporting layer.
 
 ## Data quality and reproducibility
 
@@ -110,3 +112,6 @@ The accounting scope excludes statutory reporting, transaction-currency accounti
 ## Stack
 
 Python, DuckDB 1.4.3, SQL, HTML/SVG, Pytest, Ruff, Make, and GitHub Actions. A pinned workflow is included for repeatable automation.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for verification and issue reports. See [security notes](docs/SECURITY.md) for the supported test commands.
